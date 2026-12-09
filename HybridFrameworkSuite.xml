@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="HybridFrameworkSuite" parallel="methods" thread-count="2">
+  <test name = "RegressionTests"  >
+    <classes>
+       <class name="FTH.Tests.SampleTest"/>
+    </classes>
+  </test> <!-- Test -->
+</suite> <!-- Suite -->
+
+
+
+
