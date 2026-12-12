@@ -1,28 +1,43 @@
+
 package FTH.Tests;
 
+import org.testng.Assert;
 import org.testng.annotations.Test;
 
-public class SampleTest {
+import FTH.Config.ConfigManager;
+import FTH.UI.Pages.LoginPage;
+
+public class SampleTest extends BaseTests{
+    
+    LoginPage logPageObj ;
+
 
     @Test
-    public void testOne() throws InterruptedException {
+    public void validUser() {
 
-        System.out.println("Test One Started: "
-                + Thread.currentThread().getName());
+        logPageObj = new LoginPage(driver);
 
-        Thread.sleep(5000);
+        logPageObj.login(
+            ConfigManager.getProperty("username"),
+            ConfigManager.getProperty("password")
+        );
 
-        System.out.println("Test One Completed");
+        Assert.assertTrue(
+            logPageObj.getCurrentUrl().contains("inventory"),
+            "Valid login failed"
+        );
     }
 
     @Test
-    public void testTwo() throws InterruptedException {
+    public void invalidUser() {
 
-        System.out.println("Test Two Started: "
-                + Thread.currentThread().getName());
+         logPageObj = new LoginPage(driver);
 
-        Thread.sleep(5000);
+        logPageObj.login("invalid_user", "wrong_password");
 
-        System.out.println("Test Two Completed");
+        Assert.assertEquals(
+            logPageObj.getAlert(),"Epic sadface: Username and password do not match any user in this service",
+            "Invalid login should remain on the login page"
+        );
     }
 }
