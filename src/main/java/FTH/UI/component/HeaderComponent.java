@@ -4,12 +4,18 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 import org.openqa.selenium.support.PageFactory;
+import org.slf4j.Logger;
 
-public class HeaderComponent extends BasePage{
+import FTH.UI.Pages.LoginPage;
+import FTH.Utils.LoggerUtil;
 
+public class HeaderComponent {
+
+    private BasePage basePageObj;
+    private static final Logger log = LoggerUtil.getLogger(HeaderComponent.class);
     public HeaderComponent(WebDriver driver)
     {
-        super(driver);
+        basePageObj = new BasePage(driver);
         PageFactory.initElements(driver, this);
 
     }
@@ -17,26 +23,27 @@ public class HeaderComponent extends BasePage{
     @FindBy(className="shopping_cart_link")
     WebElement cart;
 
-    @FindBy(id="react-burger-menu-btn")
-    WebElement menu;
 
     @FindBy(className="shopping_cart_badge")
     WebElement cartCount;
 
+    @FindBy(className="app_logo")
+    WebElement logo;
+
     public void clickCart()
     {
-        click(cart);
+        basePageObj.click(cart);
     }
-    public void clickMenu()
-    {
-        click(menu);
-
-    }
+   
     public String getCartItemCount()
     {
-        waitForVisibility(cartCount);
-        return getText(cartCount);
+        basePageObj.waitForVisibility(cartCount);
+        return basePageObj.getText(cartCount);
 
+    }
+    public String getLogoText()
+    {
+        return basePageObj.getText(logo);
     }
     
 }

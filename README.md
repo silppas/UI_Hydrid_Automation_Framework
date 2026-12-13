@@ -1,229 +1,229 @@
-# Selenium Data-Driven Test Automation Framework
+# Hybrid UI Test Automation Framework
 
-A Java and Selenium WebDriver framework for browser-based UI testing. It uses TestNG for test execution and supports external test data from Excel and JSON, with application configuration read from a Java properties file. The current example tests exercise the login and PIM (employee management) workflows on the OrangeHRM demo site.
+This repository contains a Java-based browser UI automation framework for exercising the [SauceDemo](https://www.saucedemo.com/) application. It combines the Page Object Model (POM) with data-driven TestNG tests, environment-specific configuration, reusable browser utilities, and HTML execution reporting.
 
-> **Demo environment:** The configured application is a public demo, not a private or production test environment. Demo data and availability can change. Use only approved test accounts and non-sensitive data.
+The checked-in configuration targets a public demo site. The demo is shared, may change or be unavailable, and is not suitable for production or sensitive data. Use only accounts and environments approved for your testing.
 
-## Features
+## Purpose and benefits
 
-- Selenium WebDriver browser automation with Chrome.
-- TestNG test execution, suite configuration, and `@DataProvider`.
-- Excel-backed login cases, with one test invocation per data row.
-- JSON-backed employee details for the PIM example.
-- Properties-based application URL configuration.
-- Page Object Model classes for login and PIM interactions.
-- Shared browser setup, waits, and reusable UI helpers.
-- TestNG listeners for retry handling and ExtentReports.
-- Timestamped HTML reports and screenshot capture.
-- Maven dependency management and test execution.
+The framework is intended to make UI regression checks repeatable and easier to extend:
+
+- **Reusable page objects and components** keep locators and user actions separate from test assertions.
+- **Data-driven login testing** runs multiple scenarios from an Excel workbook without duplicating test methods.
+- **Environment selection** allows the target URL and browser settings to be selected through properties files.
+- **Multiple browser options** are available for Chrome, Edge, and Firefox, including headless mode.
+- **Per-test browser lifecycle** creates and closes a WebDriver for each test method; a `ThreadLocal` driver supports TestNG's parallel execution configuration.
+- **Execution evidence** is recorded in an ExtentReports HTML report, with screenshots captured for passed and failed tests.
+- **Build and dependency management** are handled by Maven, so the project can be built and run consistently from a command line or CI job.
+
+The framework does not use Cucumber or a BDD feature-file layer. Its current tests are Java TestNG tests.
 
 ## Technology stack
 
-| Component | Purpose |
+| Technology | Use |
 | --- | --- |
 | Java 21 | Framework and test implementation |
 | Maven | Build and dependency management |
 | Selenium WebDriver 4.21.0 | Browser automation |
-| TestNG 7.9.0 | Test framework and data providers |
-| Apache POI | Reading `.xlsx` workbooks |
-| Jackson and `org.json` | JSON parsing support |
-| OpenCSV | CSV utility support |
-| ExtentReports | HTML execution reporting |
-| Chrome | Browser under test |
+| TestNG 7.9.0 | Test execution, suites, assertions, and data providers |
+| Apache POI 5.4.1 | Reading Excel test data |
+| ExtentReports 5.1.0 | HTML test reporting |
+| SLF4J and Log4j2 | Application and test logging |
+| Chrome, Edge, or Firefox | Browser under test |
 
-Dependency versions are declared in [`pom.xml`](./pom.xml).
-
-## Project layout
-
-```text
-.
-├── README.md
-├── pom.xml
-├── regressionSuite.xml
-└── src
-    ├── main
-    │   └── java/FTH
-    │       ├── Abstractcomponent/AbstractComponent.java
-    │       ├── DataProvider/DataProviders.java
-    │       ├── PageObject/
-    │       │   ├── LoginPage.java
-    │       │   └── PIMPage.java
-    │       ├── Util/
-    │       │   ├── CSVReaderUtil.java
-    │       │   ├── ExcelReaderUtil.java
-    │       │   ├── ExtendReports.java
-    │       │   ├── ExtentReportListener.java
-    │       │   ├── RetryAnalyzer.java
-    │       │   └── RetryListener.java
-    │       └── resource/
-    │           ├── extentReport.css
-    │           └── GlobalData.properties
-    └── test
-        └── java/FTH
-            ├── BaseComponent/BaseClass.java
-            ├── Data/
-            │   ├── EmployeeData.json
-            │   └── LoginTestData.xlsx
-            └── Test/
-                ├── TestLoginPage.java
-                └── TestPIMPage.java
-```
-
-### Key components
-
-- **`BaseClass`** initializes Chrome, loads the application URL, and provides shared setup for test classes.
-- **`AbstractComponent`** contains reusable browser helpers and methods for reading properties and JSON data.
-- **`LoginPage` and `PIMPage`** encapsulate page elements and user actions.
-- **`DataProviders`** converts rows from the login Excel workbook into TestNG `Object[][]` data.
-- **`ExcelReaderUtil`** provides workbook, sheet, row, and cell-reading helpers.
-- **`regressionSuite.xml`** lists the test classes and registers the retry and ExtentReports listeners.
-
-## Data sources and current usage
-
-### Excel: login test cases
-
-The `getData` TestNG data provider reads:
-
-```text
-src/test/java/FTH/Data/LoginTestData.xlsx
-```
-
-It reads the `Sheet1` worksheet, skips the first row, and supplies each remaining row to `TestLoginPage.testLoginPage`. Keep the data columns in this order to match the test method parameters:
-
-| Column | Test parameter | Example values |
-| --- | --- | --- |
-| 1 | `username` | A demo username |
-| 2 | `password` | A demo password |
-| 3 | `testcase` | `valid` or `invalid` |
-
-Each data row produces a separate TestNG test invocation. Add cases as new rows beneath the header. The provider currently uses the column position rather than looking up values by header name.
-
-### JSON: employee details
-
-The PIM example reads:
-
-```text
-src/test/java/FTH/Data/EmployeeData.json
-```
-
-The current file is a JSON array of employee objects. Each object should include the fields consumed by `PIMPage.enterEmployeeDetails`:
-
-```json
-[
-  {
-    "firstName": "Test",
-    "middleName": "A",
-    "lastName": "Employee"
-  }
-]
-```
-
-`AbstractComponent.getJsonData` parses this structure as a list of string-keyed maps. The PIM page currently reads the JSON file directly; it is not supplied through a TestNG data provider.
-
-### Properties: application configuration
-
-The application URL is configured in:
-
-```text
-src/main/java/FTH/resource/GlobalData.properties
-```
-
-Current property:
-
-```properties
-url=https://opensource-demo.orangehrmlive.com/web/index.php/auth/login
-```
-
-`BaseClass` reads the `url` property before navigating the browser. The current implementation loads this file from a path relative to the project root, so run Maven from the repository root. Additional properties can be added as needed, but the current tests only consume `url`.
-
-### Data-driven scope
-
-The framework contains reusable Excel and JSON readers. In the current tests, Excel is connected to TestNG through `@DataProvider` for login scenarios, while JSON supplies the PIM employee details. Properties configure the target URL. The existing CSV reader is a utility and is not currently used by these test cases.
+Dependency versions and plugins are declared in [`pom.xml`](pom.xml).
 
 ## Prerequisites
 
-1. Java Development Kit (JDK) 21.
-2. Apache Maven 3.x.
-3. Google Chrome installed on the machine.
-4. Network access to the configured demo site and, when needed, to Selenium Manager for browser-driver resolution.
+1. JDK 21 installed and available on `PATH`.
+2. Apache Maven 3.x installed and available on `PATH`.
+3. At least one supported browser installed: Chrome, Edge, or Firefox.
+4. Network access to the selected application and, where required, Selenium Manager's browser-driver resolution.
+5. Access to an approved test environment and non-sensitive test data.
 
-Check the installed tools:
+Verify the Java and Maven installations:
 
-```bash
+```shell
 java -version
 mvn -version
 ```
 
-Selenium Manager is used by Selenium to locate or resolve a compatible Chrome driver. If browser startup fails, check the Chrome installation, network access, and Selenium/Maven error output.
+Selenium 4 uses Selenium Manager to locate or resolve a compatible browser driver. A separately managed driver is not specified in this repository.
 
-## Setup
+## Project structure
 
-Clone the repository and change into its root directory:
-
-```bash
-git clone <repository-url>
-cd SeleniumDataDriven
+```text
+.
+├── pom.xml
+├── README.md
+├── suites/
+│   ├── DataDrivenSuite.xml
+│   ├── HybridSuite.xml
+│   └── SimpleTestSuite.xml
+├── src/
+│   ├── main/
+│   │   ├── java/FTH/
+│   │   │   ├── Config/ConfigManager.java
+│   │   │   ├── Driver/DriverFactory.java
+│   │   │   ├── Listeners/TestListener.java
+│   │   │   ├── Tests/BaseTests.java
+│   │   │   ├── UI/
+│   │   │   │   ├── Pages/
+│   │   │   │   │   ├── InventoryPage.java
+│   │   │   │   │   └── LoginPage.java
+│   │   │   │   └── component/
+│   │   │   │       ├── BasePage.java
+│   │   │   │       ├── HeaderComponent.java
+│   │   │   │       └── MenuComponent.java
+│   │   │   └── Utils/
+│   │   │       ├── ExcelReader.java
+│   │   │       ├── ExtentReportManager.java
+│   │   │       ├── LoggerUtil.java
+│   │   │       ├── ScreenshotUtils.java
+│   │   │       └── TestDataProvider.java
+│   │   └── resources/config/
+│   │       ├── qa.properties
+│   │       ├── staging.properties
+│   │       └── production.properties
+│   └── test/
+│       ├── java/FTH/Tests/
+│       │   ├── DataDrivenTest.java
+│       │   ├── InventoryTest.java
+│       │   └── SampleTest.java
+│       └── resources/
+│           ├── log4j2.xml
+│           └── testdata/LoginTestData.xlsx
+├── reports/                 # Extent report and screenshots generated at runtime
+└── logs/                    # Log files generated at runtime
 ```
 
-Review the configured URL and test data before running. For another environment, update `GlobalData.properties` and use test data and credentials authorized for that environment. Do not commit production credentials, personal information, or other secrets.
+### Main framework components
 
-## Running tests
+- **`ConfigManager`** loads `config/<env>.properties` from the classpath. The `env` system property selects the file and defaults to `qa`.
+- **`DriverFactory`** creates Chrome, Edge, or Firefox based on configuration, applies headless mode when enabled, and stores the driver per thread.
+- **`BaseTests`** starts the browser before each test method, navigates to `base.url`, and quits/removes the driver afterward.
+- **`BasePage`** centralizes common Selenium actions and explicit-wait helpers. Page constructors receive the test's WebDriver.
+- **`LoginPage` and `InventoryPage`** provide page-level operations for authentication and product/cart interactions. `HeaderComponent` and `MenuComponent` encapsulate reusable sections of the inventory page.
+- **`TestDataProvider` and `ExcelReader`** load the `LoginData` worksheet and supply rows to TestNG.
+- **`TestListener`, `ExtentReportManager`, and `ScreenshotUtils`** record test outcomes and attach screenshots to the HTML report.
+- **`LoggerUtil` and `log4j2.xml`** configure class-based logging to the console and a rolling file.
 
-Run the TestNG suite declared in `regressionSuite.xml`:
+## Execution flow
 
-```bash
-mvn clean test "-Dsurefire.suiteXmlFiles=regressionSuite.xml"
+1. Maven compiles the Java sources and Surefire loads the specified TestNG XML suite.
+2. TestNG starts a test method and invokes `BaseTests.setUp()`.
+3. `ConfigManager` reads the selected environment properties; `DriverFactory` starts the configured browser and `BaseTests` opens `base.url`.
+4. A test creates page objects and performs UI actions through their page/component methods. For data-driven tests, `TestDataProvider` reads workbook rows and TestNG invokes the test once per row.
+5. `TestListener` records the result in ExtentReports and captures a screenshot for passed or failed tests.
+6. `BaseTests.tearDown()` quits the browser and clears the current thread's driver reference. Maven/Surefire writes its own test results separately.
+
+## Configuration and environments
+
+Configuration files are on the classpath under `src/main/resources/config/`. Choose an environment with `-Denv=<name>`:
+
+| Environment | File | Current state |
+| --- | --- | --- |
+| `qa` (default) | `qa.properties` | Targets SauceDemo and includes the demo account used by the non-data-driven login/inventory tests. |
+| `staging` | `staging.properties` | Placeholder URL (`https://qa.example.com`); no credentials are defined. |
+| `production` | `production.properties` | Placeholder URL (`https://qa.example.com`); no credentials are defined. |
+
+Properties currently present:
+
+| Property | Purpose |
+| --- | --- |
+| `base.url` | Application URL opened by test setup |
+| `browser` | Browser name: `chrome`, `edge`, or `firefox` |
+| `headless` | Enables headless browser mode when `true` |
+| `username`, `password` | Account used by `SampleTest` and `InventoryTest` |
+| `implicit.wait`, `explicit.wait` | Present in the properties files; the current `BasePage` uses a fixed 15-second explicit wait, so these values are not currently applied by the implementation. |
+
+The default environment can be selected explicitly with `-Denv=qa`. Before using another environment, set its URL and any required authorized test credentials. Do not commit real passwords, tokens, or personal data to source control; use an approved secret-management mechanism for sensitive values.
+
+## Test data
+
+### Excel-backed login cases
+
+The data provider reads `src/test/resources/testdata/LoginTestData.xlsx`, using the `LoginData` worksheet and skipping its first (header) row. The columns must follow the parameter order in `DataDrivenTest.validUser`:
+
+| Position | Test parameter | Meaning |
+| --- | --- | --- |
+| 1 | `testcaseID` | Scenario identifier |
+| 2 | `username` | Login username |
+| 3 | `password` | Login password |
+| 4 | `expectedResult` | Expected result string (`Pass` or `Fail`) |
+
+Each remaining row is passed to the test as a separate invocation. Keep all four values in the same order and use credentials authorized for the selected environment. The workbook is loaded from the test classpath, rather than a path relative to the shell's working directory.
+
+`DataDrivenTest.invalidUser` also contains a hard-coded invalid-login scenario. `InventoryTest` and `SampleTest` use the `username` and `password` properties rather than Excel.
+
+## Running the tests
+
+Run commands from the repository root so Maven can find `pom.xml` and the suite file. Surefire is configured to receive the suite path through the `suiteXmlFile` system property.
+
+Run the inventory/cart test suite (includes the ExtentReports listener):
+
+```shell
+mvn clean test -DsuiteXmlFile=suites/SimpleTestSuite.xml -Denv=qa
 ```
 
-The quotes make the command work in Windows PowerShell as well as common shells.
+Run the hybrid suite (Excel-driven login scenarios and invalid-login test, with the listener):
 
-Run a single test class through Maven Surefire:
-
-```bash
-mvn "-Dtest=TestLoginPage" test
-mvn "-Dtest=TestPIMPage" test
+```shell
+mvn clean test -DsuiteXmlFile=suites/HybridSuite.xml -Denv=qa
 ```
 
-Run all tests discovered by Maven's default naming patterns:
+Run the data-driven suite:
 
-```bash
-mvn clean test
+```shell
+mvn clean test -DsuiteXmlFile=suites/DataDrivenSuite.xml -Denv=qa
 ```
 
-Use the suite command when you want the listeners configured in `regressionSuite.xml` to be applied. The suite currently includes `TestLoginPage` and `TestPIMPage`.
+Select another configured browser or run headlessly by editing the selected environment's `browser` or `headless` properties. For example, set `browser=edge` and `headless=true` in the selected properties file.
 
-## Reports and screenshots
+The XML suites define their own test classes and parallel settings:
 
-- Maven Surefire reports: `target/surefire-reports/`
-- Timestamped ExtentReports HTML: `test-output/ExtentReport_<timestamp>.html`
-- Screenshots: `test-output/screenshots/`
+| Suite | Tests selected | Listener | Parallel settings |
+| --- | --- | --- | --- |
+| `SimpleTestSuite.xml` | `InventoryTest` | `TestListener` | Methods, 2 threads |
+| `HybridSuite.xml` | `DataDrivenTest` | `TestListener` | Methods, 2 threads; data provider, 3 threads |
+| `DataDrivenSuite.xml` | `DataDrivenTest` | None | Methods, 2 threads; data provider, 3 threads |
 
-Open the newest timestamped ExtentReports file to review its execution details. Surefire also writes its own reports under `target/surefire-reports/`; these are separate from the timestamped ExtentReports output. Generated reports and screenshots may be removed between runs.
+`SampleTest` is available as an example but is not included in the checked-in suites.
 
-The suite registers `RetryListener` and `ExtentReportListener`. The retry analyzer is configured for up to three retries per failed test. The ExtentReports listener records test outcomes and attempts to capture screenshots when a test passes or fails.
+## Reports, screenshots, and logs
 
-## Adding a data-driven test
+- **ExtentReports:** `reports/ExtentReport.html` (generated when a suite registers `TestListener`, such as `SimpleTestSuite.xml` or `HybridSuite.xml`).
+- **Screenshots:** `reports/screenshots/`, named with the test name and a timestamp. The listener attempts capture for passed and failed tests.
+- **Surefire results:** `target/surefire-reports/`.
+- **Logs:** `logs/automation.log`; Log4j2 also rolls files into `logs/archive/`.
 
-1. Add or update a test method in a class under `src/test/java`.
-2. Add a `@DataProvider` method that returns `Object[][]`, or reuse `DataProviders.getData` for the login workbook.
-3. For JSON-backed cases, read structured data with the JSON helper in `AbstractComponent`.
-4. Keep test inputs separate from page interaction logic in the page object.
-5. Add the test class to `regressionSuite.xml` if it should run as part of the configured suite.
-6. Run the suite and review both Surefire and ExtentReports output.
+The Extent report is a fixed path and may be overwritten by a later execution. Surefire output and ExtentReports are separate result formats. Check the latest run's timestamps when reviewing retained report or screenshot files.
+
+## Extending the framework
+
+1. Add or update a TestNG test under `src/test/java/FTH/Tests`.
+2. Put browser interactions and locators in an existing or new page object under `src/main/java/FTH/UI/Pages`; place shared page sections in `UI/component`.
+3. Use `ConfigManager` for environment values. For row-based scenarios, add rows to the workbook and use a TestNG data provider, keeping worksheet columns aligned with test method arguments.
+4. Add the test class to the appropriate XML suite under `suites/` if it should be part of a standard run. Include `FTH.Listeners.TestListener` in a suite when ExtentReports and listener screenshots are required.
+5. Run the relevant suite and inspect both Surefire results and the Extent report.
 
 ## Troubleshooting
 
 | Symptom | Checks |
 | --- | --- |
-| Excel file not found | Run Maven from the repository root; confirm `src/test/java/FTH/Data/LoginTestData.xlsx` exists and the path in `DataProviders` matches. |
-| Excel sheet or cell errors | Confirm the worksheet is named `Sheet1`, the first row is the header, and each data row matches the test method's parameter order. |
-| JSON parsing or missing-field error | Validate `EmployeeData.json` as a JSON array and include `firstName`, `middleName`, and `lastName` for each employee. |
-| Browser or driver startup error | Confirm Chrome is installed and that Selenium Manager can resolve the compatible driver. |
-| Test not included in suite | Confirm its fully qualified class name is listed in `regressionSuite.xml`, then run with the suite command above. |
-| Old or unrelated report appears | Check the report's timestamp. Surefire reports are under `target/surefire-reports/`; ExtentReports files are timestamped under `test-output/`. |
+| Configuration file not found | Use only `qa`, `staging`, or `production` for `-Denv`; confirm the matching file exists under `src/main/resources/config`. |
+| Missing configuration property | Ensure the selected file defines every property required by the test. The checked-in staging and production files are placeholders and do not define login credentials. |
+| Browser/driver fails to start | Confirm the selected browser is installed, the `browser` value is one of `chrome`, `edge`, or `firefox`, and Selenium Manager can access the required driver. |
+| Excel workbook or sheet not found | Confirm `src/test/resources/testdata/LoginTestData.xlsx` is present and the worksheet is named `LoginData`. |
+| Data-provider argument mismatch | Check that every workbook data row contains four cells in the documented parameter order. |
+| Test is not run | Confirm its class is listed in the selected XML suite and pass that suite using `-DsuiteXmlFile=...`. |
+| Extent report is missing | Use a suite that registers `FTH.Listeners.TestListener`; `DataDrivenSuite.xml` does not register it. |
+| Demo test fails unexpectedly | Check SauceDemo availability, account validity, and whether the shared demo application has changed. |
 
-## Notes
+## Current scope and known limitations
 
-- The tests interact with a live public demo application, which may be unavailable or change without notice.
-- The PIM test creates employee data in the target application; run it only against an approved environment.
-- Current test data paths are repository-relative filesystem paths. Keep the working directory at the project root when launching the tests.
+- The checked-in functional coverage is login validation and inventory/cart behavior on SauceDemo.
+- The `staging` and `production` property files are placeholders, not ready-to-run target environments.
+- `implicit.wait` and `explicit.wait` are present in configuration but are not consumed by the current implementation; `BasePage` currently initializes a fixed 15-second explicit wait.
+- The dependencies include JSON and CSV libraries, but the current test cases do not use JSON or CSV test data.
+- Browser execution and the public demo can be affected by external availability and should be treated as integration dependencies.
