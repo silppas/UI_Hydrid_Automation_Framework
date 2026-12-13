@@ -220,10 +220,4 @@ The Extent report is a fixed path and may be overwritten by a later execution. S
 | Extent report is missing | Use a suite that registers `FTH.Listeners.TestListener`; `DataDrivenSuite.xml` does not register it. |
 | Demo test fails unexpectedly | Check SauceDemo availability, account validity, and whether the shared demo application has changed. |
 
-## Current scope and known limitations
 
-- The checked-in functional coverage is login validation and inventory/cart behavior on SauceDemo.
-- The `staging` and `production` property files are placeholders, not ready-to-run target environments.
-- `implicit.wait` and `explicit.wait` are present in configuration but are not consumed by the current implementation; `BasePage` currently initializes a fixed 15-second explicit wait.
-- The dependencies include JSON and CSV libraries, but the current test cases do not use JSON or CSV test data.
-- Browser execution and the public demo can be affected by external availability and should be treated as integration dependencies.
